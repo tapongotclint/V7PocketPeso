@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PocketPeso V7 Pro</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#16a34a">
+<style>
+body{font-family:Arial;margin:0;padding:15px;background:#f3f4f6}
+.card{background:white;border-radius:12px;padding:12px;margin:10px 0}
+input,button,select{width:100%;padding:10px;margin:4px 0}
+.stat{font-size:1.2rem;font-weight:bold}
+</style></head><body>
+<h2>💰 PocketPeso V7 Pro</h2>
+
+<div class="card">
+<h3>Settings</h3>
+<input id="salary" type="number" placeholder="Monthly Salary" value="18000">
+<input id="payday1" type="number" placeholder="Payday #1 (e.g. 5)">
+<input id="payday2" type="number" placeholder="Payday #2 (e.g. 20)">
+<button onclick="saveSettings()">Save Settings</button>
+</div>
+
+<div class="card">
+<div>Balance</div><div id="balance" class="stat"></div>
+<div>Next Payday</div><div id="nextPayday" class="stat"></div>
+</div>
+
+<div class="card">
+<h3>Add Expense</h3>
+<input id="date" type="date">
+<input id="desc" placeholder="Description">
+<input id="amount" type="number" placeholder="Amount">
+<button onclick="addExpense()">Add Expense</button>
+</div>
+
+<div class="card">
+<h3>Add Recurring Bill</h3>
+<input id="billname" placeholder="Bill Name">
+<input id="billamount" type="number" placeholder="Amount">
+<input id="billday" type="number" placeholder="Due Day (1-31)">
+<button onclick="addBill()">Add Bill</button>
+</div>
+
+<div class="card">
+<button onclick="exportBackup()">Backup JSON</button>
+<button onclick="resetAll()">Reset All Data</button>
+</div>
+
+<div class="card"><h3>Expenses</h3><ul id="expenses"></ul></div>
+<div class="card"><h3>Bills</h3><ul id="bills"></ul></div>
+
+<script>
+let ex=JSON.parse(localStorage.ex||"[]");
+let bi=JSON.parse(localStorage.bi||"[]");
+
+function saveSettings(){
+localStorage.salary=salary.value;
+localStorage.payday1=payday1.value;
+localStorage.payday2=payday2.value;
+update();
+}
+
+function addExpense(){
+ex.push({date:date.value,desc:desc.value,amount:+amount.value});
+localStorage.ex=JSON.stringify(ex);
+update();
+}
+
+function addBill(){
+bi.push({name:billname.value,amount:+billamount.value,day:+billday.value});
+localStorage.bi=JSON.stringify(bi);
+update();
+}
+
+function getNextPayday(){
+let p1=+(localStorage.payday1||5);
+let p2=+(localStorage.payday2||20);
+let now=new Date();
+let d=now.getDate();
+if(d<p1) return p1;
+if(d<p2) return p2;
+return p1 + " (next month)";
+}
+
+function exportBackup(){
+let blob=new Blob([JSON.stringify({expenses:ex,bills:bi},null,2)],{type:'application/json'});
+let a=document.createElement('a');
+a.href=URL.createObjectURL(blob);
+a.download='pocketpeso-backup.json';
+a.click();
+}
+
+function resetAll(){
+if(confirm('Delete all data?')){
+localStorage.clear(); ex=[]; bi=[]; update();
+}
+}
+
+function update(){
+let salary=+(localStorage.salary||18000);
+let exp=ex.reduce((a,b)=>a+b.amount,0);
+let billsTotal=bi.reduce((a,b)=>a+b.amount,0);
+balance.textContent='₱'+(salary-exp-billsTotal).toLocaleString();
+nextPayday.textContent=getNextPayday();
+
+expenses.innerHTML=ex.map(x=>`<li>${x.date} - ${x.desc} - ₱${x.amount}</li>`).join('');
+bills.innerHTML=bi.map(x=>`<li>${x.name} - ₱${x.amount} - every ${x.day}th</li>`).join('');
+}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('service-worker.js');}
+update();
+</script>
+</body></html>
